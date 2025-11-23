@@ -15,7 +15,8 @@ def tune(op_type, M, N, K, workdir,
         skip_existing=False,
         max_trials_global=1000,
         num_trials_per_iter=64,
-        num_cores=multiprocessing.cpu_count()):
+        num_cores=multiprocessing.cpu_count(),
+        timeout_sec=20.0):
     if skip_existing and os.path.exists(f"{workdir}.tar"):
         print(f"Skipping {op_type}_{m}_{n}_{k} - existing module found")
         return
@@ -25,11 +26,16 @@ def tune(op_type, M, N, K, workdir,
     start = time.time()
     mod = get_base_module(op_type, M, N, K, dtype="int32")
 
+    print(f"Using timeout: {timeout_sec}s for {op_type} {M}x{N}x{K}")
+
     cost_model = "xgb"
     if reuse_cost_model and os.path.exists(f"{workdir}.tar"):
         print("Cost model reused")
         cost_model = ms.CostModel.create("xgb", num_tuning_cores=1)
         cost_model.load(f"{workdir}.tar")
+
+    # Create custom runner with per-task timeout
+    runner = ms.Runner.create("local", timeout_sec=timeout_sec)
 
     database = ms.tir_integration.tune_tir(
         mod=mod,
@@ -38,6 +44,7 @@ def tune(op_type, M, N, K, workdir,
         max_trials_global=max_trials_global,
         num_trials_per_iter=num_trials_per_iter,
         cost_model=cost_model,
+        runner=runner,
     )
     sch = ms.tir_integration.compile_tir(database, mod, target)
     if sch is None:
@@ -50,17 +57,17 @@ def tune(op_type, M, N, K, workdir,
 
 if __name__ == "__main__":
     parser = get_tune_parser()
-    parser.add_argument("--num-cores", type=int, default=multiprocessing.cpu_count(), help="Number of CPU cores to use")
+    parser.add_argument("--num-cores", type=int, default=24, help="Number of CPU cores to use")
     parser.add_argument("--workdir", type=str, default=f"./reproduced/tuned", help="Directory to save the tuning results")
-    parser.add_argument("--max-trials-global", type=int, default=1000, help="Maximum number of trials")
-    parser.add_argument("--num-trials-per-iter", type=int, default=64, help="Number of trials per iteration")
+    parser.add_argument("--max-trials-global", type=int, default=90, help="Maximum number of trials")
+    parser.add_argument("--num-trials-per-iter", type=int, default=90, help="Number of trials per iteration")
     parser.add_argument("--skip-existing", action="store_true", help="Skip tasks where search parameters already exist")
     parser.add_argument("--reuse-cost-model", action="store_true", help="Reuse the cost model if it exists")
 
     args = parser.parse_args()
     tasks = args_to_tasks(args)
 
-    for op_type, m, n, k in tasks:
+    for op_type, m, n, k, timeout in tasks:
         if not op_type:
             continue
         try:
@@ -70,9 +77,10 @@ if __name__ == "__main__":
                 skip_existing=args.skip_existing,
                  max_trials_global=args.max_trials_global,
                  num_trials_per_iter=args.num_trials_per_iter,
-                 num_cores=args.num_cores
+                 num_cores=args.num_cores,
+                 timeout_sec=timeout
                 )
         except Exception as e:
-            print(f"Error: {op_type}, {m}, {n}, {k}")
+            print(f"Error: {op_type}, {m}, {n}, {k}, timeout={timeout}")
             print(e)
             continue

@@ -58,7 +58,7 @@ void parallel_for(int begin, int end, const std::function<void(int)>& f, int ste
     GLOBAL_PARALLEL_FOR_FLAG = true;
   }
 
-  int default_num_threads = std::thread::hardware_concurrency();
+  int default_num_threads = std::min(std::thread::hardware_concurrency(), 24u);
   const auto& run_partitions = partitioner(begin, end, step, default_num_threads);
 
   std::vector<std::thread> threads;

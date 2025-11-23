@@ -294,7 +294,7 @@ class ThreadGroup::Impl {
   }
 
   void InitSortedOrder() {
-    unsigned int threads = std::thread::hardware_concurrency();
+    unsigned int threads = std::min(std::thread::hardware_concurrency(), 24u);
 #if defined(__hexagon__)
     // With unsigned PDs, getting the number of available hardware threads
     // is not supported in earlier versions of QuRT. In such cases assume 4.
@@ -428,7 +428,8 @@ int MaxConcurrency() {
 #endif
     }
   }
-  return std::max(max_concurrency, 1);
+  // Cap at 24 to reduce sync overhead
+  return std::min(std::max(max_concurrency, 1), 24);
 }
 
 }  // namespace threading

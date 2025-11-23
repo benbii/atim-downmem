@@ -159,7 +159,7 @@ def _cpu_count_impl(logical: bool = True) -> int:
     Setting these variables may interfere the host-side search with profiling of generated kernels
     when measuring locally.
     """
-    return psutil.cpu_count(logical=logical) or 1
+    return min(psutil.cpu_count(logical=logical) or 1, 24)
 
 
 def cpu_count(logical: bool = True) -> int:

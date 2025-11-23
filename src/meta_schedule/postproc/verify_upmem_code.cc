@@ -50,6 +50,7 @@ class VerifyUPMEMCodeNode : public PostprocNode {
         {"max_shared_memory_per_block", Extract(this->target_, "max_shared_memory_per_block")},
         {"max_global_memory_per_block", Extract(this->target_, "max_global_memory_per_block")},
         {"max_thread_x", Extract(this->target_, "max_thread_x")},
+        {"min_thread_x", Extract(this->target_, "min_thread_x")},
         {"max_thread_y", Extract(this->target_, "max_thread_y")},
         {"max_thread_z", Extract(this->target_, "max_thread_z")},
         {"max_threads_per_block", Extract(this->target_, "max_threads_per_block")},

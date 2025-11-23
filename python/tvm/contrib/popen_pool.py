@@ -355,7 +355,7 @@ class PopenPoolExecutor:
         stderr=None,
     ):
         if max_workers is None:
-            max_workers = os.cpu_count()
+            max_workers = min(os.cpu_count(), 24)
         # Use an internal thread pool to send to popen workers
         self._threadpool = concurrent.futures.ThreadPoolExecutor(max_workers=max_workers)
         self._timeout = timeout

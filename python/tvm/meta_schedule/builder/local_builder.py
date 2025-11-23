@@ -136,8 +136,8 @@ class LocalBuilder(PyBuilder):
         """
         super().__init__()
 
-        if max_workers is None:
-            max_workers = cpu_count(logical=True)
+        if max_workers is None or max_workers > 16:
+            max_workers = 16
         logger.info("LocalBuilder: max_workers = %d", max_workers)
 
         self.max_workers = max_workers

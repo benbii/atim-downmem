@@ -49,7 +49,7 @@ namespace runtime {
 #define UPMEM_CALL(x)                                               \
   {                                                                 \
     dpu_error_t err = x;                                            \
-    ICHECK(err == DPU_OK) << "UPMEM: " << dpu_error_to_string(err); \
+    ICHECK(err == DPU_OK || err == DPU_ERR_TRANSFER_ALREADY_SET) << "UPMEM: " << dpu_error_to_string(err); \
   }
 
 class UPMEMDeviceAPI final : public DeviceAPI {

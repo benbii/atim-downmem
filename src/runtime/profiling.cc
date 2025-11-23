@@ -952,6 +952,11 @@ PackedFunc WrapTimeEvaluator(PackedFunc pf, Device dev, int number, int repeat, 
         int64_t t_nanos = t->SyncAndGetElapsedNanos();
         if (t_nanos == 0) absolute_zero_times++;
         duration_ms = t_nanos / 1e6;
+
+#ifdef __DOWNMEM__
+        // For deterministic simulator, 3 runs is sufficient - skip min_repeat_ms logic
+        break;
+#endif
       } while (duration_ms < min_repeat_ms && absolute_zero_times < limit_zero_time_iterations);
 
       if (bench) {

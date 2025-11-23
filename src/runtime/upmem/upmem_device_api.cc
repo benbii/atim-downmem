@@ -30,6 +30,9 @@
 #include <cstring>
 
 #include "upmem_common.h"
+#ifdef __DOWNMEM__
+#include <dmm_common.h>
+#endif
 
 namespace tvm {
 namespace runtime {
@@ -493,9 +496,33 @@ TVM_REGISTER_GLOBAL("device_api.upmem.dpu_parallel_transfer_commit")
 
 class UPMEMTimerNode : public TimerNode {
  public:
-  virtual void Start() { start_ = std::chrono::high_resolution_clock::now(); }
-  virtual void Stop() { duration_ = std::chrono::high_resolution_clock::now() - start_; }
-  virtual int64_t SyncAndGetElapsedNanos() { return duration_.count(); }
+  virtual void Start() {
+    start_ = std::chrono::high_resolution_clock::now();
+#ifdef __DOWNMEM__
+    start_usec_ = DmmTotExecUsec + DmmTotXferUsec;
+#endif
+  }
+
+  virtual void Stop() {
+    duration_ = std::chrono::high_resolution_clock::now() - start_;
+#ifdef __DOWNMEM__
+    end_usec_ = DmmTotExecUsec + DmmTotXferUsec;
+    duration_usec_ = end_usec_ - start_usec_;
+#endif
+  }
+
+  virtual int64_t SyncAndGetElapsedNanos() {
+#ifdef __DOWNMEM__
+    int64_t result_ns = duration_usec_ * 1000;
+    printf("[UPMEMTimer] %ld GetElapsedNanos: %zuus, exec %zu, xfer %zu\n",
+           time(nullptr), duration_usec_, DmmTotExecUsec.load(), DmmTotXferUsec.load());
+    fflush(stdout);
+    return result_ns;
+#else
+    return duration_.count();
+#endif
+  }
+
   virtual ~UPMEMTimerNode() {}
 
   static constexpr const char* _type_key = "UPMEMTimerNode";
@@ -504,6 +531,11 @@ class UPMEMTimerNode : public TimerNode {
  private:
   std::chrono::high_resolution_clock::time_point start_;
   std::chrono::duration<int64_t, std::nano> duration_;
+#ifdef __DOWNMEM__
+  size_t start_usec_;
+  size_t end_usec_;
+  size_t duration_usec_;
+#endif
 };
 
 TVM_REGISTER_OBJECT_TYPE(UPMEMTimerNode);

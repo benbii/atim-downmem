@@ -236,7 +236,7 @@ class LocalRunner(PyRunner):
 
     def __init__(
         self,
-        timeout_sec: float = 30,
+        timeout_sec: float = 20.0,
         evaluator_config: Optional[EvaluatorConfig] = None,
         cooldown_sec: float = 0.0,
         alloc_repeat: int = 1,

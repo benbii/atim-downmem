@@ -1,4 +1,6 @@
 #!/bin/bash
+set -xe
+cd "$(dirname "$0")"
 python3 tensor.py
 
 cd tvm_cputest

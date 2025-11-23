@@ -8,6 +8,7 @@ def get_tune_parser():
     parser.add_argument("--m", type=int, default=1, help="M dimension, default=1")
     parser.add_argument("--n", type=int, default=1, help="N dimension, default=1")
     parser.add_argument("--k", type=int, default=1, help="K dimension, default=1")
+    parser.add_argument("--timeout", type=float, default=20.0, help="Timeout in seconds for runner, default=20.0")
     return parser
 
 def args_to_tasks(args):
@@ -19,11 +20,15 @@ def args_to_tasks(args):
             raise ValueError(f"Invalid workload: {args.workload}. Must be one of [va, red, mtv, mmtv, ttv, gemv, geva].")
         if args.m <= 0 or args.n <= 0 or args.k <= 0:
             raise ValueError("M, N, and K must be positive integers.")
-        _tasks = [(args.workload, args.m, args.n, args.k)]
-        if _tasks[0] not in all_tasks:
+        _tasks = [(args.workload, args.m, args.n, args.k, args.timeout)]
+        # Check if task exists in all_tasks (ignoring timeout for comparison)
+        task_without_timeout = (args.workload, args.m, args.n, args.k)
+        if not any(t[:4] == task_without_timeout for t in all_tasks):
             print(f"Warning: {args.workload}, {args.m}, {args.n}, {args.k} is not in the list of tasks.")
         return _tasks
     else:
         if args.m != 1 or args.n != 1 or args.k != 1:
             print("Warning: Either M, N, or K are set but ignored when not using --workload to evaluate a single workload.")
+        if args.timeout != 20.0:
+            print("Warning: --timeout is set but ignored when not using --workload to evaluate a single workload.")
         return get_tasks(args.kick_the_tires)

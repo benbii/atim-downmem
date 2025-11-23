@@ -202,7 +202,8 @@ class UPMEMCodeVerifier : public StmtExprVisitor {
                              int64_t max_local_memory_per_block,
                              int64_t max_shared_memory_per_block,
                              int64_t max_global_memory_per_block, int64_t max_threads_per_block,
-                             int64_t max_thread_x, int64_t max_thread_y, int64_t max_thread_z) {
+                             int64_t max_thread_x, int64_t min_thread_x, int64_t max_thread_y,
+                             int64_t max_thread_z) {
     min_num_blocks_ = static_cast<size_t>(min_num_blocks);
     max_num_blocks_ = static_cast<size_t>(max_num_blocks);
     max_local_memory_per_block_ = static_cast<size_t>(max_local_memory_per_block);
@@ -210,6 +211,7 @@ class UPMEMCodeVerifier : public StmtExprVisitor {
     max_global_memory_per_block_ = static_cast<size_t>(max_global_memory_per_block);
     max_threads_per_block_ = static_cast<size_t>(max_threads_per_block);
     max_thread_x_ = static_cast<size_t>(max_thread_x);
+    min_thread_x_ = static_cast<size_t>(min_thread_x);
     max_thread_y_ = static_cast<size_t>(max_thread_y);
     max_thread_z_ = static_cast<size_t>(max_thread_z);
     Reset_();
@@ -304,6 +306,7 @@ class UPMEMCodeVerifier : public StmtExprVisitor {
 
           if (name == "threadIdx.x") {
             err("threadIdx.x", length, max_thread_x_);
+            err2("threadIdx.x", length, min_thread_x_);
             thread_x_extent_ = length;
           } else if (name == "threadIdx.y") {
             err("threadIdx.y", length, max_thread_y_);
@@ -369,7 +372,7 @@ class UPMEMCodeVerifier : public StmtExprVisitor {
   size_t max_shared_memory_per_block_;
   size_t max_global_memory_per_block_;
   size_t max_threads_per_block_;
-  size_t max_thread_x_, max_thread_y_, max_thread_z_, max_vthread_;
+  size_t max_thread_x_, min_thread_x_, max_thread_y_, max_thread_z_, max_vthread_;
   size_t max_num_blocks_, min_num_blocks_;
 
   std::vector<String> errors_;
@@ -394,6 +397,7 @@ std::vector<String> VerifyUPMEMCode_(const PrimFunc& func, Map<String, PrimExpr>
   int64_t max_global_memory_per_block = INT64_MAX;
   int64_t max_threads_per_block = INT64_MAX;
   int64_t max_thread_x = INT64_MAX;
+  int64_t min_thread_x = 0;
   int64_t max_thread_y = INT64_MAX;
   int64_t max_thread_z = INT64_MAX;
 
@@ -413,6 +417,8 @@ std::vector<String> VerifyUPMEMCode_(const PrimFunc& func, Map<String, PrimExpr>
       max_threads_per_block = val->value;
     } else if (iter.first == "max_thread_x") {
       max_thread_x = val->value;
+    } else if (iter.first == "min_thread_x") {
+      min_thread_x = val->value;
     } else if (iter.first == "max_thread_y") {
       max_thread_y = val->value;
     } else if (iter.first == "max_thread_z") {
@@ -424,7 +430,8 @@ std::vector<String> VerifyUPMEMCode_(const PrimFunc& func, Map<String, PrimExpr>
 
   return verifier.Verify(func->body, max_num_blocks, min_num_blocks, max_local_memory_per_block,
                          max_shared_memory_per_block, max_global_memory_per_block,
-                         max_threads_per_block, max_thread_x, max_thread_y, max_thread_z);
+                         max_threads_per_block, max_thread_x, min_thread_x, max_thread_y,
+                         max_thread_z);
 }
 
 bool VerifyUPMEMCode(const PrimFunc& func, Map<String, PrimExpr> constraints) {

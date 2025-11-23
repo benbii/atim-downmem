@@ -57,12 +57,12 @@ class TaskletNumFinder : public StmtExprVisitor {
 
 CodeGenUpmem::CodeGenUpmem(std::string uuid) : uuid(uuid) {
   decl_stream << "#include <stdint.h>\n"
-              << "#include <stdio.h>\n"
+              // << "#include <stdio.h>\n"
               << "#include <defs.h>\n"
               << "#include <mram.h>\n"
               << "#include <alloc.h>\n"
               << "#include <barrier.h>\n"
-              << "#include <seqread.h>\n"
+              // << "#include <seqread.h>\n"
               << "#include <handshake.h>\n"
               << "\ntypedef struct { int32_t x, y, z; } BlockInfo;"
               << "\nBARRIER_INIT(barrier, NR_TASKLETS);\n\n"
@@ -264,14 +264,20 @@ void CodeGenUpmem::PrintStorageScope(const std::string& scope, std::ostream& os)
 
 std::string DPUClangCompile(const std::string& code, int tasklet_num, std::string uuid,
                             bool use_dummy = false) {  // hack
-  std::string exec = "dpu-upmem-dpurte-clang";
-  int valid = std::system(("command -v " + exec + " >/dev/null 2>&1").c_str());
-  if (valid != 0) {
-    LOG(FATAL) << "dpu-upmem-dpurte-clang not found in PATH.";
-  }
-  std::string output_binary = "temp-" + uuid;
-  std::string flags = "-DNR_TASKLETS=" + std::to_string(tasklet_num) + " -O2 -x c";
-  std::string command = exec + " " + flags + " -o " + output_binary;
+  // std::string exec = "dpu-upmem-dpurte-clang";
+  // int valid = std::system(("command -v " + exec + " >/dev/null 2>&1").c_str());
+  // if (valid != 0) {
+  //   LOG(FATAL) << "dpu-upmem-dpurte-clang not found in PATH.";
+  // }
+  // std::string output_binary = "temp-" + uuid;
+  // std::string flags = "-DNR_TASKLETS=" + std::to_string(tasklet_num) + " -O2 -x c";
+  // std::string command = exec + " " + flags + " -o " + output_binary;
+  if (tasklet_num < 8) {LOG(FATAL) << "bruh"; return "";}
+
+  std::string command =
+      "/opt/myUmmLlvm/15/bin/clang -O3 -x c --target=riscv32 -mcpu=umm -fno-builtin "
+      "-DNR_TASKLETS=" + std::to_string(tasklet_num) + " -o temp-" + uuid;
+  // std::cerr << command << '\n';
   if (use_dummy) {
     command += " dummy_kernel.c";
     int result = std::system(command.c_str());
@@ -283,14 +289,15 @@ std::string DPUClangCompile(const std::string& code, int tasklet_num, std::strin
       LOG(FATAL) << "Failed to compile code for upmem.";
     }
   }
-  command += " - > /dev/null 2>&1";
+  command += " - >/dev/null 2>&1";
   FILE* pipe = popen(command.c_str(), "w");
 
   if (pipe) {
     fwrite(code.c_str(), 1, code.size(), pipe);
     int result = pclose(pipe);
+    (void)result;
     if (result == 0) {
-      return output_binary;
+      return "temp-" + uuid;
     } else if (result == -1) {
       LOG(FATAL) << "Failed to execute pclose command.";
     } else {
